@@ -1,52 +1,67 @@
 # 明白账 · Clear Ledger
 
-一份可离线使用的个人账单整理技能。按自然月回答两个不同的问题。
+一个支持中文账单的个人记账 Skill。把微信和支付宝导出的文件交给助手，在电脑上核对退款、AA 和重复扣款，生成一份手机也能查看的月报。无需注册账号。也可以直接运行 Python 脚本。
 
-| 想知道什么 | 怎么计算 |
-| --- | --- |
-| 这个月钱进出后净付多少 | 按实际发生月，付款和转出减去退款及其他收回款项 |
-| 哪些订单最终由我承担 | 按支付月，消费减去已关联的退款、AA 和报销 |
+![虚构数据生成的月报，展示自付趋势、分类和消费日历](preview.png)
 
-举个虚构例子。2 月聚餐付 360 元，3 月两位朋友各转回 120 元。2 月现金净付仍是 360 元，聚餐自付更新为 120 元。3 月收到的钱不会再扣一次自付。报告可以切换月份查看分类和待核笔数。没有完整导出的月份只表示已导入部分。
+## 先试一句话
 
-## 先试一份虚构账单
+将 [skills/clear-ledger](skills/clear-ledger) 整个目录放入支持 SKILL.md 的助手技能目录。也可以直接指定 [SKILL.md](skills/clear-ledger/SKILL.md) 的路径。
 
-需要 Python 3.10 或更高版本。下载仓库并在仓库根目录打开终端。以下示例适用于 macOS 和 Linux，Windows 可用 `py -3` 代替 `python3`，用工作目录下的独立数据路径代替环境变量。
+> 用 $clear-ledger 整理这个目录里的微信和支付宝导出表。先预览，不改原件。看看哪些付款后来退了，哪些收款可能是 AA，有没有重复扣款。按自然月做一份带点评的网页。
+
+助手使用本地计算结果撰写点评。单独运行脚本也能生成基础观察，不需要模型密钥。脚本和网页没有网络请求。若使用联网助手，交给助手的内容受该助手的数据处理方式影响。
+
+## 两个数字看懂一笔钱
+
+2 月聚餐付了 360 元，3 月两位朋友各转回 120 元。确认这两笔回款对应聚餐后，2 月净支出仍计 360 元，自付只剩 120 元。3 月到账的 240 元只改变当月净支出。工资等明确收入另计。普通转账有待核清单。
+
+- 点月份、分类或日历查看流水。已关联的回款可以跳转到原单。日期只覆盖一部分时不做整月环比。
+- 同渠道交易号等证据充分时自动排除重复的银行扣款。相同金额、分摊比例或扣款周期只提供查证线索。
+- 可确认单笔分类或让同商户历史及未来消费沿用指定分类。保留原始记录，支持解除规则和恢复。
+- 订阅关键词、同服务重复购买、同商户同日同额、周期付款和异常大额都可回到明细查看。需要自行核实服务和续费状态。
+
+## 三分钟体验
+
+Python 3.10 以上可运行基本功能。可选依赖为 openpyxl 和 cryptography，分别用于 Excel 和加密。加密数据库快照还需要支持 SQLite serialize 的 Python 3.11 以上环境。以下示例在仓库根目录运行，适用于 macOS 和 Linux。Windows 可用 py -3 和对应的本地路径。
 
 ```sh
 S=skills/clear-ledger
-DB="$HOME/clear-ledger-demo/demo.sqlite3"
-OUT="$HOME/clear-ledger-demo/report.html"
-python3 "$S/scripts/ledger.py" --db "$DB" import "$S/examples/demo.csv"
-python3 "$S/scripts/ledger.py" --db "$DB" import "$S/examples/demo.csv" --apply
-python3 "$S/scripts/ledger.py" --db "$DB" report --out "$OUT"
+DIR="$HOME/clear-ledger-demo"
+DB="$DIR/demo.sqlite3"
+python3 "$S/scripts/ledger.py" --db "$DB" import "$S/examples/activity.csv" "$S/examples/bank.csv" --period 2025-01-01 2025-03-31
+python3 "$S/scripts/ledger.py" --db "$DB" import "$S/examples/activity.csv" "$S/examples/bank.csv" --period 2025-01-01 2025-03-31 --apply
+python3 "$S/scripts/ledger.py" --db "$DB" audit
+python3 "$S/scripts/ledger.py" --db "$DB" review --month 2025-03
+python3 "$S/scripts/ledger.py" --db "$DB" report --out "$DIR/report.html"
 ```
 
-打开生成的 report.html。2 月应显示净支出 530.80 元、自付 162.80 元，3 月净支出 236 元、自付 590 元、待核 2 笔。示例已包含退款、AA、报销和银行镜像。重复导入会跳过相同记录。
+用浏览器打开 report.html。两份虚构样表共 117 笔。3 月应显示净支出 1,948.80 元、自付 2,248.80 元。39.90 元的银行扣款已去重，另有一笔 18 元茶饮待核，当前仍计入。3 月 23 日收回的 136 元可能对应 22 日 408 元的聚餐。
 
-## 使用自己的账单
-
-1. 为真实账单另建目录和数据库，保留只读原件。微信 XLSX 需另装 openpyxl。支付宝 CSV、匹配列序的微信 CSV 和标准 CSV 仅依赖标准库。银行 PDF 等需先人工校对并转标准表。见 [字段和核对方法](skills/clear-ledger/references/format.md)。
-2. 检查导出起止日、交易金额、数据来源和重复的银行卡扣款。先预览，再加 `--apply` 写入。程序只按稳定编号去重，不能识别所有跨平台镜像或判断朋友转账的真实用途。
-3. 用 `list --month 2025-03` 核实完整编号。例如在虚构账本中确认 demo10 是聚餐回款，可运行以下命令。
+以虚构数据为例，假设已确认这笔收款是聚餐分摊，运行以下命令。修改后 3 月自付应为 2,112.80 元，净支出保持不变。
 
 ```sh
-python3 "$S/scripts/ledger.py" --db "$DB" list --month 2025-03
-python3 "$S/scripts/ledger.py" --db "$DB" decide demo10 aa --original demo01
-python3 "$S/scripts/ledger.py" --db "$DB" decide demo10 aa --original demo01 --apply
-python3 "$S/scripts/ledger.py" --db "$DB" report --out "$OUT" --replace
+python3 "$S/scripts/ledger.py" --db "$DB" decide p3_friend aa --original p3_dinner
+python3 "$S/scripts/ledger.py" --db "$DB" decide p3_friend aa --original p3_dinner --apply
+python3 "$S/scripts/ledger.py" --db "$DB" report --out "$DIR/report.html" --replace
 ```
 
-4. 重开报告，2 月自付变为 126.80 元。要恢复首次导入值，用 `decide demo10 reset --apply` 并重新生成。每笔收款只关联一笔原单。多笔可抵同一原单，不可超额。报告是只读快照，更新后需重新生成。
+## 开始自己的账本
 
-## 用作 Skill
+1. 另建私人数据目录。微信优先导出 Excel 或 CSV，支付宝导出 CSV。银行推荐直接导出 Excel 或 CSV，按[银行样表](skills/clear-ledger/examples/bank.csv) 对齐列名，不解析 PDF。手工补记用[标准样表](skills/clear-ledger/examples/demo.csv)。只导入同一人的账单。
+2. 按[格式与核对说明](skills/clear-ledger/references/format.md) 对照日期、笔数和金额，核实覆盖范围。只有文件确实覆盖指定日期时才使用 --period。账期不同应分别导入。默认预览，确认后再加 --apply。
+3. 下个月继续用同一 DB，按稳定编号去重。重导同一份文件应新增 0 条。出现冲突先核对原件。更新后需重新生成 HTML。
+4. 数据库、普通 HTML 和点评文件均为明文。跨设备可选[加密报告与网盘目录同步](skills/clear-ledger/references/sync.md)，不需要配置网站。网盘负责传输，加密快照不会自动合并多设备修改。不要公开自己的文件、备份、口令或账号。
 
-将 [skills/clear-ledger](skills/clear-ledger) 整个目录放入支持 SKILL.md 的技能目录。也可以直接提供 [SKILL.md](skills/clear-ledger/SKILL.md) 路径，请助手用明白账处理授权的文件。示例请求为「用 $clear-ledger 整理这个目录下的两份个人账单，先核对重复项，生成离线月报并列出不能确定的收款」。
+## 维护
 
-## 隐私与验证
+| 文件 | 用途 |
+| --- | --- |
+| [SKILL.md](skills/clear-ledger/SKILL.md) 和 [助手配置](skills/clear-ledger/agents/openai.yaml) | 引导助手导入、复核、写入和撰写月报 |
+| [ledger.py](skills/clear-ledger/scripts/ledger.py) | 账单读取、金额核算、SQLite 写入、命令入口 |
+| [insights.py](skills/clear-ledger/scripts/insights.py) | 分类、商户规则、原单关联和异常提示 |
+| [vault.py](skills/clear-ledger/scripts/vault.py) | 加密快照和恢复 |
+| [report.html](skills/clear-ledger/assets/report.html) | 内嵌交互式报表模板 |
+| [基础测试](tests/test_ledger.py) 和 [扩展测试](tests/test_plus.py) | 覆盖冲突回滚、核算、恢复和虚构数据案例 |
 
-脚本不联网。SQLite 与 HTML 是明文，含日期、金额、分类和编号。请把个人文件保存在仓库外的受保护目录。分享到手机时也要保管好文件。仓库默认只跟踪固定源码和虚构样例。修改或发布前检查暂存区，不要将真实账单、生成的个人报告、令牌或备份一并发布。
-
-```sh
-python3 -m unittest discover -s tests
-```
+运行 `python3 -m unittest discover -s tests`。仓库用白名单限制可跟踪的文件，发版前仍应逐项检查。预览图仅使用虚构数据。

@@ -1,57 +1,202 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>明白账 · 我的月报</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182743;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:900px;margin:auto;padding:30px 16px 50px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1,h2,p{margin:0}h1{font-size:1.6rem;letter-spacing:.04em}h2{font-size:1.08rem}p,small{font-size:.9rem;color:#50647b}
-select{font:inherit;padding:7px;border:1px solid #cdd7e5;border-radius:9px;background:white;color:inherit}
-section,.hero{background:white;margin-top:18px;border:1px solid #dce5ec;padding:20px;border-radius:19px}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:linear-gradient(120deg,#18305c,#145663);color:white}
-.hero strong{display:block;font-size:clamp(1.25rem,4vw,2.1rem);overflow-wrap:anywhere}.hero small{color:#dfecff;display:block}
-.line{padding:7px 0;flex-wrap:wrap}.line span{overflow-wrap:anywhere}
-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.95rem}td,th{text-align:right;padding:10px 2px;border-bottom:1px solid #ecf1f6;overflow-wrap:anywhere}
-th{color:#50647b;font-weight:500}td:first-child,th:first-child{text-align:left}tr[data-m]{cursor:pointer}tr.active{background:#ebf8f7;color:#046556}
-.bar{height:6px;background:#edf3f6;border-radius:5px;margin-bottom:5px}.bar div{background:#178479;border-radius:5px;height:100%}
-summary{cursor:pointer;font-weight:650}#pending small{display:block}
-@media(max-width:530px){main{padding:18px 11px}section,.hero{padding:14px}.hero{grid-template-columns:1fr;gap:12px}.hero strong{font-size:1.7rem}td,th{font-size:.86rem}}
-</style></head><body><main>
-<header><h1>明白账</h1><select id="period" aria-label="账期"></select></header>
-<p id="range"></p>
-<div class="hero"><div>已识别自付<strong id="cost"></strong><small id="deduct"></small></div><div>当月净支出<strong id="net"></strong><small id="cash"></small></div></div>
-<section><h2>每月对照</h2><p>点月份看明细。自付按订单月，净支出按资金发生月。</p>
-<table><thead><tr><th>月份</th><th>净支出</th><th>自付</th><th>待核</th></tr></thead><tbody id="months"></tbody></table></section>
-<section><h2>自付花在哪</h2><div id="categories"></div></section>
-<section><details open><summary id="count"></summary><p>待核收付只影响净支出。核实原单后再扣减自付，收入和已排除的记录不参与计算。</p><div id="pending"></div></details></section>
+<title>明白账 · 个人月报</title>
+<style>
+:root{--ink:#162e2a;--soft:#62736f;--green:#08765b;--fog:#e6f3eb;--line:#e3eae5;--lime:#dafa84;--warn:#955619}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{color:inherit;font:inherit;background:white;border:1px solid #dbe3dd;border-radius:11px;padding:9px 13px;min-width:0}
+button,select{cursor:pointer}button:hover{background:#eff6ec}button:focus-visible,input:focus,select:focus{outline:3px solid #6ba594}button{transition:background .15s}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:1px}h2{font-size:17px}h3{font-size:15px}small,.sub{color:var(--soft);font-size:13px}b,strong{font-weight:650}button:disabled{cursor:default}svg{vertical-align:middle}
+main,#auth{max-width:1120px;margin:auto;padding:24px 28px 58px}#auth{max-width:430px;padding-top:12vh}#auth input,#auth button{width:100%;margin-top:12px}#auth button{background:var(--green);color:white}
+header,.flex,.title,.actions,.brand,.tabs,.filters{display:flex;align-items:center;gap:12px}header,.flex,.title{justify-content:space-between}header{margin-bottom:22px}.brand svg{background:var(--ink);color:var(--lime);padding:8px;border-radius:13px;width:42px;height:42px}#eye{padding:10px}#eye svg{width:20px;height:20px}.title{margin-bottom:16px}
+.hero{border-radius:24px;background:radial-gradient(ellipse 90% 170% at 100% 0,#256257 0%,transparent 75%),#113c34;color:white;padding:28px 32px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.hero small,.hero .sub{color:#bfdad1}.hero .amount{font-size:clamp(30px,4vw,48px);font-weight:650;letter-spacing:-1.5px;line-height:1.3;margin:6px 0;overflow-wrap:anywhere}.hero .amount::first-letter{font-size:70%}
+.metrics{display:flex;flex-wrap:wrap;gap:16px 32px;margin-top:20px;padding-top:14px;border-top:1px solid #ffffff24}.metrics b{display:block;font-size:18px}.trend{display:flex;flex-direction:column;min-width:0}.hero .title{margin-bottom:8px}.hero .title span{color:var(--lime);font-size:13px}.bars{display:flex;align-items:end;gap:4px;flex:1;min-height:150px;background:repeating-linear-gradient(0deg,transparent,transparent 36px,#ffffff16 36px,#ffffff16 37px);padding-top:8px}
+.bars button{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:transparent;border:0;color:#cbe3d9;font-size:12px;padding:0;min-height:136px}.bars b{font-size:12px;white-space:nowrap;font-weight:500}.bars i{display:block;margin:6px 0 8px;border-radius:6px 6px 2px 2px;background:#73ae97;width:60%;max-width:52px}.bars .active i,.bars button:hover i{background:var(--lime)}.bars .active{color:var(--lime)}
+.tag{background:var(--fog);color:var(--green);padding:3px 9px;border-radius:9px;font-size:12px;display:inline-block}.warn{color:var(--warn);background:#fff1d9}
+.box{border-radius:20px;background:white;border:1px solid var(--line);padding:23px;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.note{margin-top:16px;background:#e7f1e6;border:0;display:flex;gap:14px;padding:18px 22px;align-items:center}.note .text{flex:1;overflow-wrap:anywhere}.note h3{color:#12614c;margin-bottom:3px}.note .link{flex-shrink:0;background:white;border:0;font-weight:600}.link{color:var(--green);background:transparent;padding:4px 9px;border:0}.link:hover{background:#dcf0e4}.note p{white-space:pre-line}
+.category{display:grid;width:100%;grid-template-columns:minmax(70px,1fr) minmax(40px,1.6fr) minmax(65px,.8fr);gap:15px;align-items:center;text-align:left;padding:10px 0;border:0;font-size:14px;overflow-wrap:anywhere}.category span:last-child{text-align:right}.category small{display:block;font-size:11px}.track{height:10px;border-radius:4px;background:#eef3f0;overflow:hidden}.track i{display:block;border-radius:4px;height:100%}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.week>span{text-align:center;font-size:12px;color:var(--soft);margin-bottom:5px}
+.week button{padding:4px 1px;min-height:44px;border:0;border-radius:9px;background:#f4f7f5;line-height:1.4;font-size:13px;overflow:hidden}.week small{display:block;font-size:11px;color:inherit}.week button:enabled:hover,.week button.picked{box-shadow:inset 0 0 0 2px var(--green)}
+.legend{display:flex;justify-content:end;align-items:center;color:var(--soft);font-size:12px;gap:5px;margin-top:13px}.legend i{height:11px;width:19px;border-radius:3px}.months{margin-bottom:16px;padding-top:15px;padding-bottom:15px}.months summary{cursor:pointer;font-weight:600}.months .mrow{display:grid;grid-template-columns:.85fr 1fr 1fr .6fr;gap:6px;width:100%;border:0;border-radius:9px;text-align:right;padding:10px 9px}.mrow span:first-child{text-align:left}.mrow.active{background:#eaf6ed}
+.tabs{gap:5px;flex-wrap:wrap}.tabs button{border:0;padding:7px 12px;color:var(--soft);background:#f3f5f3}.tabs button.active{color:white;background:var(--green)}.filters{margin-bottom:12px;flex-wrap:wrap;gap:8px}.filters input{flex:1;min-width:135px}.filters select{max-width:100%}.line{border-top:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}.line:last-child{padding-bottom:0}.line .flex>b{white-space:nowrap;font-size:16px}.line .sub{font-size:12px;display:block;margin-top:2px}.line p{margin:5px 0}.line .link{background:#f1f6f1;margin:5px 5px 0 0;font-size:13px;overflow-wrap:anywhere}.in{color:var(--green)}
+.empty{padding:26px 4px;text-align:center;color:var(--soft)}footer{margin-top:20px;color:var(--soft);font-size:12px;line-height:1.9}.hidden,[hidden]{display:none!important}#audit,#records{scroll-margin:12px}#pages{margin-top:12px}#pages:empty{display:none}
+@media(max-width:760px){main{padding:16px 12px 32px}.hero,.two{grid-template-columns:1fr;gap:12px}.two{margin:12px 0}.hero{padding:20px;border-radius:19px}.metrics{margin-top:12px;gap:8px 20px;padding-top:10px}.metrics b{font-size:16px}.hero .amount{font-size:35px}.trend{margin-top:4px}.bars,.bars button{min-height:104px}.bars b,.bars button{font-size:11px}.box{padding:16px;border-radius:16px}.note{display:block;margin-top:12px}.note .link{margin-top:8px}.brand,.actions{gap:7px}.brand svg{width:35px;height:35px}.brand small{display:none}header{margin:2px 1px 15px}h1{font-size:20px}h2{font-size:16px}.title{margin-bottom:10px}.category{gap:8px}.week{gap:4px}.week small{font-size:10px}.tabs button{font-size:13px;padding:8px}.filters input{width:100%;flex-basis:100%}.months .mrow{font-size:12px;padding:8px 2px;overflow-wrap:anywhere}.actions select{padding:9px 6px;font-size:14px}.metrics small,.hero .sub{font-size:12px}.filters select{flex:1}.line .flex{gap:6px}#records .title{flex-wrap:wrap}input{font-size:16px}}
+@media(max-width:360px){.box{padding:13px}.hero{padding:16px}.week{gap:2px}.bars b{font-size:10px}.tabs button{padding:6px}.actions{gap:4px}.hero .amount{font-size:30px}.actions select{max-width:114px}.category{grid-template-columns:1.2fr 1fr 1fr}}
+</style></head>
+<body>
+<section hidden id="auth"><div class="box"><h1>明白账</h1><p>加密月报 · 在设备上解锁</p><input id="pass" type="password" autocomplete="off" aria-label="口令" placeholder="报表口令"><button id="unlock">打开我的月报</button><p id="message" role="alert"></p></div></section>
+<main hidden id="app">
+<header><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8M8 12l3 3 5-5"/></svg><div><h1>明白账</h1><small id="range"></small></div></div>
+<div class="actions"><button id="eye" aria-label="隐藏金额"></button><select id="period" aria-label="选择月份"></select><button hidden id="close">锁定</button></div></header>
+<section class="hero"><div><div id="caption"></div><div class="amount" id="cost"></div><div class="sub" id="eq"></div><div class="metrics"><div><small>当月净支出</small><b id="net"></b></div><div><small>自付笔数</small><b id="qty"></b></div><div><small>有消费的天数</small><b id="days"></b></div></div></div>
+<div class="trend"><div class="title"><b>自付趋势</b><span id="delta"></span></div><div id="bars" class="bars"></div></div></section>
+<section class="box note"><div class="text"><h3 id="heading"></h3><p id="comment"></p></div><button class="link" id="todo"></button></section>
+<div class="two"><section class="box"><div class="title"><h2>钱花在哪</h2><small>点分类看明细</small></div><div id="groups"></div></section>
+<section class="box"><div class="title"><h2>消费日历</h2><small id="calendarLabel"></small></div><div id="calendar" class="week"></div><div class="legend" id="legend"></div></section></div>
+<details class="box months"><summary>每月对照与收支计算</summary><div id="months"></div></details>
+<section class="box" id="records">
+<div class="title"><h2>逐笔核对</h2><div class="tabs" id="tabs"></div></div>
+<div class="filters"><input id="search" type="search" placeholder="搜索分类、金额、日期或编号" aria-label="搜索明细"><select id="cat" aria-label="筛选分类"></select><select id="source" aria-label="筛选来源"></select><button id="clear">清空筛选</button></div>
+<p class="sub" id="count" aria-live="polite"></p><div id="items"></div><div class="flex" id="pages"></div></section>
+<footer><p id="summary"></p><p>净支出按实际收付月统计，工资等已标明的收入另计。自付按支付月统计，扣除已关联退款、AA 和报销。未核实的转入转出暂不计入自付。部分账期仅展示已导入记录。</p>
+<p>本地只读快照 · 包含私人消费明细，请勿公开分享</p></footer>
 </main>
-<script type="application/json" id="source">REPORT_JSON</script>
+<script id="payload" type="application/json">REPORT_JSON</script>
 <script>
-const get=id=>document.getElementById(id),book=JSON.parse(get('source').textContent);
-const fmt=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const el=(p,type,t='',cls='')=>{let x=document.createElement(type);x.className=cls;x.textContent=t;p.append(x);return x};
-const period=get('period'),names={in:'收到',out:'转出',aa:'AA',refund:'退款',reimburse:'报销'};
-get('range').textContent=book.dates[0]?'记录日期 '+book.dates.join(' 至 ')+' · 人民币 · 仅含已导入记录':'暂无记录';
-for(const m of book.months){
- el(period,'option',m.month);let row=el(get('months'),'tr');row.dataset.m=m.month;
- for(const v of [m.month,fmt(m.net),fmt(m.cost),m.pending+' 笔'])el(row,'td',v);
- row.onclick=()=>draw(m.month)
+'use strict';
+const $=id=>document.getElementById(id),raw=JSON.parse($('payload').textContent),locked=typeof raw==='string';
+let book,month,all,byId,hidden=false,tab=0,day='',page=0,expanded=false,exact='';
+const fmt=(v,n=2)=>hidden?'••••':(v<0?'−':'')+'¥'+(Math.abs(v)/100).toLocaleString('zh-CN',{minimumFractionDigits:n,maximumFractionDigits:n});
+const txt=(id,v)=>$(id).textContent=v;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const types={expense:'支出',refund:'退款',aa:'AA 分摊',reimburse:'报销',in:'收款待核',out:'转出待核'};
+const colors=['#138565','#459a86','#80ae68','#edac55','#8e94c2','#6992ae'];
+const heat=['#f1f6f2','#d8eedf','#a0d6b7','#55ae8a','#11785b'];
+const empty=s=>'<div class="empty">'+esc(s)+'</div>';
+const active=(x,y)=>x===y?' class="active"':'';
+const current=a=>a.filter(x=>x.date.startsWith(month.month));
+const months=v=>Number(v.slice(5))+' 月';
+const option=v=>'<option>'+esc(v)+'</option>';
+const pad=v=>String(v).padStart(2,'0');
+const compact=v=>hidden?'••':v>0&&v<100?'&lt;1':v>=1000000?(v/1000000).toFixed(1)+'万':Math.round(v/100).toString();
+function select(m){
+ month=book.months.find(x=>x.month===m);$('period').value=m;all=current(book.items);expanded=false;
+ $('cat').innerHTML='<option value="">全部分类</option>'+month.groups.map(g=>option(g[0])).join('');
+ $('source').innerHTML='<option value="">全部来源</option>'+[...new Set(all.map(x=>x.source))].map(option).join('');
+ clear();draw();
 }
-function draw(which){
- const m=book.months.find(x=>x.month===which);if(!m){get('count').textContent='暂无支出和往来';return}
- period.value=m.month;for(const row of get('months').children)row.classList.toggle('active',row.dataset.m===which);
- get('cost').textContent='¥'+fmt(m.cost);get('net').textContent='¥'+fmt(m.net);
- get('deduct').textContent='原单 '+fmt(m.gross)+' − 已关联回款 '+fmt(m.discount);
- get('cash').textContent='付出 '+fmt(m.paid)+' − 收回 '+fmt(m.received);
- const cats=get('categories');cats.textContent='';
- for(const [k,v] of m.groups){
-  let line=el(cats,'div','','line');el(line,'span',k);el(line,'b',fmt(v));
-  el(el(cats,'div','','bar'),'div').style.width=(v/Math.max(1,m.cost)*100)+'%'
- }
- if(!m.groups.length)el(cats,'p','这个月没有已识别的消费订单。');
- const q=get('pending');q.textContent='';get('count').textContent='本月待核 · '+m.pending+' 笔';
- for(const r of book.pending.filter(x=>x.date.startsWith(which))){
-  let line=el(q,'div','','line'),a=el(line,'span',r.date+' · '+names[r.kind]);el(a,'small',r.id);el(line,'b',fmt(r.cents))
- }
+function draw(){
+ const m=month,prev=book.months.find(x=>x.month===m.prev);
+ $('eye').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(hidden?'<path d="M3 3l18 18"/>':'')+'</svg>';
+ $('eye').setAttribute('aria-label',hidden?'显示金额':'隐藏金额');
+ const sources=[...new Set(book.coverage.map(x=>x[2]))].join('、');
+ txt('caption',months(m.month)+'已识别自付'+(m.full?'':' · 非整月')+(sources?' · '+sources:''));
+ txt('cost',fmt(m.cost));txt('net',fmt(m.net));txt('qty',m.count+' 笔');txt('days',m.days+' 天');
+ txt('eq','原单 '+fmt(m.gross)+' − 已抵回款 '+fmt(m.discount));
+ txt('delta',m.comparable&&prev&&prev.cost&&!hidden?'较上月 '+(m.cost>prev.cost?'+':'')+((m.cost/prev.cost-1)*100).toFixed(1)+'%':'按原单月统计');
+ const at=book.months.indexOf(m),start=Math.max(0,Math.min(at-2,book.months.length-6)),series=book.months.slice(start,start+6);
+ const max=Math.max(...series.map(x=>x.cost),1);
+ $('bars').innerHTML=series.map(x=>'<button data-m="'+x.month+'"'+active(x,m)+' aria-label="'+x.month+' '+fmt(x.cost)+'"><b>'+compact(x.cost)+'</b><i style="height:'+Math.max(2,x.cost/max*(innerWidth<760?62:97))+'px"></i>'+months(x.month)+(x.full?'':'*')+'</button>').join('');
+ const lead=m.groups.find(g=>g[1]>0);
+ const change=m.changes.find(g=>g[1]!==0);
+ const note=book.notes?.[m.month];
+ txt('heading',hidden?'本月概览':note?'AI 月度复盘':'月度观察');
+ const lines=[lead?'自付最高的是'+lead[0]+'，占 '+(lead[1]/m.cost*100).toFixed(1)+'%。':'本月没有已识别的自付。'];
+ if(change)lines.push('与上月相比，变化最大的是'+change[0]+'，'+(change[1]>0?'多':'少')+'花了 '+fmt(Math.abs(change[1]))+'。');
+ if(!m.full)lines.push('账期不完整或覆盖范围待确认，暂不做整月比较。');
+ const risk=m.checkCount?' 有 '+m.checkCount+' 笔疑似跨平台重复，核对前可能多计。':'';
+ txt('comment',(hidden?'金额已隐藏。':note||lines.join(''))+risk);
+ txt('todo',m.pending+m.checkCount?'待核 '+(m.pending+m.checkCount)+' 笔  →':'查看扣款线索  →');
+ const groups=m.groups.filter(g=>g[1]>0);
+ $('groups').innerHTML=groups.slice(0,expanded?undefined:6).map(([c,v],i)=>'<button class="category" data-cat="'+esc(c)+'"><span>'+esc(c)+'</span><span class="track"><i style="width:'+(100*v/groups[0][1])+'%;background:'+colors[i%6]+'"></i></span><span>'+fmt(v)+'<small>'+(hidden?'':(100*v/m.cost).toFixed(1)+'%')+'</small></span></button>').join('')+(groups.length>6?'<button id="more" class="link">'+(expanded?'收起':'查看全部 '+groups.length+' 类')+'</button>':'')||empty('暂无自付');
+ calendar();
+ const cell=(a,b,c,d)=>[a,b,c,d].map(t=>'<span>'+t+'</span>').join('');
+ $('months').innerHTML='<p class="sub">本月付款 '+fmt(m.paid)+' − 收回 '+fmt(m.received)+' = 净支出 '+fmt(m.net)+'。星号表示覆盖未确认或非整月。</p><div class="sub mrow">'+cell('月份','净支出','自付','待核')+'</div>'+book.months.map(x=>'<button data-m="'+x.month+'" class="mrow '+(x===m?'active':'')+'">'+cell(x.month+(x.full?'':'*'),fmt(x.net),fmt(x.cost),x.pending+x.checkCount)+'</button>').join('');
+ list();
 }
-period.onchange=()=>draw(period.value);draw(book.months.length?book.months[book.months.length-1].month:'')
+function calendar(){
+ const [year,m]=month.month.split('-').map(Number),start=(new Date(year,m-1,1).getDay()+6)%7,end=new Date(year,m,0).getDate();
+ const data=Array(end+1).fill(0);
+ all.forEach(x=>data[+x.date.slice(-2)]+=x.cost||0);
+ const peak=Math.max(1,...data);
+ txt('calendarLabel',m+' 月 · 约合元');
+ let html=Array.from('一二三四五六日').map(x=>'<span>'+x+'</span>').join('')+'<i></i>'.repeat(start);
+ for(let n=1;n<=end;n++){
+  const v=data[n],color=v?Math.ceil(Math.sqrt(v/peak)*4):0,d=month.month+'-'+pad(n);
+  html+='<button '+(v?'data-day="'+d+'"':'disabled')+' class="'+(d===day?'picked':'')+'" aria-label="'+d+' '+fmt(v)+'" style="background:'+heat[color]+';color:'+(color===4?'white':'inherit')+'">'+n+'<small>'+(v?compact(v):'　')+'</small></button>';
+ }
+ $('calendar').innerHTML=html;
+ $('legend').innerHTML='少'+heat.map(c=>'<i style="background:'+c+'"></i>').join('')+'多';
+}
+function ref(id,label){
+ return '<button class="link" data-ref="'+esc(id)+'">'+esc(label)+' · '+esc(id)+'</button>';
+}
+function labelFor(id){
+ const row=byId.get(id);return row.date+' · '+row.source+' '+fmt(row.cents);
+}
+function detail(x){
+ const out=x.kind==='expense'||x.kind==='out';
+ let extra='';
+ if(x.credits?.length)extra='自付 '+fmt(x.cost)+' '+x.credits.map(([i,d,v])=>ref(i,d+' 收回 '+fmt(v))).join('');
+ if(x.original)extra=ref(x.original,'查看原单 '+byId.get(x.original).date);
+ if(x.kind==='refund'&&!x.original)extra='<span class="tag warn">未关联原单</span>';
+ return '<div class="line"><div class="flex"><div><b>'+esc(x.category)+'</b> <span class="tag">'+types[x.kind]+'</span><span class="sub">'+esc([x.date,x.source,x.id,x.title,x.reason,x.at].filter(Boolean).join(' · '))+'</span></div><b class="'+(out?'':'in')+'">'+(hidden?'':out?'−':'+')+fmt(x.cents)+'</b></div>'+extra+'</div>';
+}
+function list(){
+ let todo=current(book.pending),checks=current(book.checks),alerts=current(book.alerts);
+ $('tabs').innerHTML=['流水','待核 '+(todo.length+checks.length),'扣款线索 '+alerts.length].map((s,i)=>'<button data-tab="'+i+'"'+active(i,tab)+'>'+s+'</button>').join('');
+ const q=$('search').value.toLowerCase().trim().replace(/,/g,''),c=$('cat').value,s=$('source').value;
+ function match(x){
+  if(!x)return false;
+  if(exact)return x.id===exact;
+  if(day&&(x.date!==day||!x.cost))return false;
+  if(c&&(x.category!==c||!x.cost))return false;
+  if(s&&x.source!==s)return false;
+  return [x.title,x.category,x.id,x.date,x.source,x.at,types[x.kind],hidden?'':(x.cents/100).toFixed(2)].join(' ').toLowerCase().includes(q);
+ }
+ $('cat').hidden=tab!==0;
+ const a=tab===0?all.filter(match).slice().reverse():tab===1?[...checks,...todo].filter(x=>match(byId.get(x.id))):alerts.filter(x=>match(byId.get(x.ids.at(-1))));
+ txt('count',(day?day+' 自付 · ':'')+a.length+(tab===2?' 条线索，可能涉及同一笔交易。请核实后再判断。':tab===1?' 笔。候选仅供核对，不会自动抵扣。':' 笔 · 排除项及工资等收入不展示'));
+ const chunks=a.slice(page*8,page*8+8);
+ $('items').innerHTML=chunks.map(x=>{
+  if(tab===0)return detail(x);
+  if(tab===1){
+   const suggestion=x.hits?'疑似重复，核对渠道与原单后再决定是否排除。':x.links?.length?'可能是退款、AA 或报销，需核实。':'没有足够的原单线索。';
+   return detail(byId.get(x.id)).replace(/<\/div>$/,'<p>'+suggestion+'</p>'+(x.hits||x.links?.map(g=>[g.id,g.why])||[]).map(([id,why])=>ref(id,why+' · '+byId.get(id).date+' '+fmt(byId.get(id).cents))).join('')+'</div>');
+  }
+  const hit=byId.get(x.ids.at(-1));
+  return '<div class="line"><div class="flex"><b>'+esc(x.kind)+'</b><b>'+fmt(x.cents)+'</b></div><p>'+esc(x.date)+' · '+esc(hit.title||hit.category)+(x.baseline?' · 以往中位数 '+fmt(x.baseline):'')+'</p>'+x.ids.map(i=>ref(i,labelFor(i))).join('')+'</div>';
+ }).join('')||empty('没有符合条件的记录');
+ $('pages').innerHTML=a.length>8?'<button data-step="-1" '+(!page?'disabled':'')+'>上一页</button><span>'+(page+1)+' / '+Math.ceil(a.length/8)+'</span><button data-step="1" '+(page*8+8>=a.length?'disabled':'')+'>下一页</button>':'';
+}
+function clear(t=0){
+ tab=t;page=0;day='';exact='';$('search').value='';$('cat').value='';$('source').value='';
+}
+function scrollList(){calendar();list();$('records').scrollIntoView()}
+$('period').onchange=e=>select(e.target.value);
+$('eye').onclick=()=>{hidden=!hidden;exact='';$('search').value='';page=0;draw()};
+$('search').oninput=()=>{exact='';page=0;list()};
+$('cat').onchange=$('source').onchange=()=>{day='';exact='';page=0;calendar();list()};
+$('app').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const a=b.dataset;
+ if(a.m){select(a.m);window.scrollTo(0,0);return}
+ if(b.id==='more'){expanded=!expanded;draw();return}
+ if(a.tab!=null)clear(+a.tab);
+ else if(a.cat){clear();$('cat').value=a.cat}
+ else if(a.day){clear();day=a.day}
+ else if(a.ref){select(byId.get(a.ref).date.slice(0,7));exact=a.ref;$('search').value=a.ref}
+ else if(a.step)page+=+a.step;
+ else if(b.id==='clear')clear();
+ else if(b.id==='todo')clear(month.pending+month.checkCount?1:2);
+ else return;
+ scrollList();
+};
+function init(data){
+ book=data;byId=new Map(book.items.map(x=>[x.id,x]));
+ txt('range',book.dates.join('  —  ')+' · 人民币');
+ txt('summary','交易日期 '+book.dates.join(' 至 ')+' · 已排除 '+Object.keys(book.mirrors).length+' 笔明确重复扣款。'+book.coverage.map(([a,b,s])=>s+' '+(a?a+' 至 '+b:'覆盖待核')).join(' / '));
+ $('period').innerHTML=book.months.map(x=>'<option value="'+x.month+'">'+x.month.replace('-',' 年 ')+' 月</option>').join('');
+ $('auth').hidden=true;$('app').hidden=false;$('close').hidden=!locked;
+ select(book.months.at(-1).month);
+}
+if(!locked)init(raw);
+else{
+ $('auth').hidden=false;
+ $('close').onclick=()=>location.reload();
+ $('pass').onkeydown=e=>{if(e.key==='Enter')$('unlock').click()};
+ $('unlock').onclick=async()=>{
+  if(!globalThis.crypto?.subtle){txt('message','需要支持本地加密的浏览器，请在受信任的浏览器中打开。');return}
+  $('unlock').disabled=true;
+  try{
+   const enc=new TextEncoder(),b=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));
+   const k=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey']);
+   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28),additionalData:enc.encode('clear-ledger-v1')},key,b.slice(28));
+   init(JSON.parse(new TextDecoder().decode(data)));
+  }catch{txt('message','口令不符或文件损坏。')}
+  finally{$('pass').value='';$('unlock').disabled=false}
+ };
+}
 </script></body></html>

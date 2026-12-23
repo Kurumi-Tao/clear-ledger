@@ -16,3 +16,10 @@
 !skills/clear-ledger/examples/demo.csv
 !tests/
 !tests/test_ledger.py
+!skills/clear-ledger/scripts/insights.py
+!skills/clear-ledger/scripts/vault.py
+!skills/clear-ledger/examples/bank.csv
+!skills/clear-ledger/examples/activity.csv
+!tests/test_plus.py
+!skills/clear-ledger/references/sync.md
+!preview.png
