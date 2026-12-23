@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>明白账 · 我的月报</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182743;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:900px;margin:auto;padding:30px 16px 50px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,h2,p{margin:0}h1{font-size:1.6rem;letter-spacing:.04em}h2{font-size:1.08rem}p,small{font-size:.9rem;color:#50647b}
+select{font:inherit;padding:7px;border:1px solid #cdd7e5;border-radius:9px;background:white;color:inherit}
+section,.hero{background:white;margin-top:18px;border:1px solid #dce5ec;padding:20px;border-radius:19px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:linear-gradient(120deg,#18305c,#145663);color:white}
+.hero strong{display:block;font-size:clamp(1.25rem,4vw,2.1rem);overflow-wrap:anywhere}.hero small{color:#dfecff;display:block}
+.line{padding:7px 0;flex-wrap:wrap}.line span{overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.95rem}td,th{text-align:right;padding:10px 2px;border-bottom:1px solid #ecf1f6;overflow-wrap:anywhere}
+th{color:#50647b;font-weight:500}td:first-child,th:first-child{text-align:left}tr[data-m]{cursor:pointer}tr.active{background:#ebf8f7;color:#046556}
+.bar{height:6px;background:#edf3f6;border-radius:5px;margin-bottom:5px}.bar div{background:#178479;border-radius:5px;height:100%}
+summary{cursor:pointer;font-weight:650}#pending small{display:block}
+@media(max-width:530px){main{padding:18px 11px}section,.hero{padding:14px}.hero{grid-template-columns:1fr;gap:12px}.hero strong{font-size:1.7rem}td,th{font-size:.86rem}}
+</style></head><body><main>
+<header><h1>明白账</h1><select id="period" aria-label="账期"></select></header>
+<p id="range"></p>
+<div class="hero"><div>已识别自付<strong id="cost"></strong><small id="deduct"></small></div><div>当月净支出<strong id="net"></strong><small id="cash"></small></div></div>
+<section><h2>每月对照</h2><p>点月份看明细。自付按订单月，净支出按资金发生月。</p>
+<table><thead><tr><th>月份</th><th>净支出</th><th>自付</th><th>待核</th></tr></thead><tbody id="months"></tbody></table></section>
+<section><h2>自付花在哪</h2><div id="categories"></div></section>
+<section><details open><summary id="count"></summary><p>待核收付只影响净支出。核实原单后再扣减自付，收入和已排除的记录不参与计算。</p><div id="pending"></div></details></section>
+</main>
+<script type="application/json" id="source">REPORT_JSON</script>
+<script>
+const get=id=>document.getElementById(id),book=JSON.parse(get('source').textContent);
+const fmt=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const el=(p,type,t='',cls='')=>{let x=document.createElement(type);x.className=cls;x.textContent=t;p.append(x);return x};
+const period=get('period'),names={in:'收到',out:'转出',aa:'AA',refund:'退款',reimburse:'报销'};
+get('range').textContent=book.dates[0]?'记录日期 '+book.dates.join(' 至 ')+' · 人民币 · 仅含已导入记录':'暂无记录';
+for(const m of book.months){
+ el(period,'option',m.month);let row=el(get('months'),'tr');row.dataset.m=m.month;
+ for(const v of [m.month,fmt(m.net),fmt(m.cost),m.pending+' 笔'])el(row,'td',v);
+ row.onclick=()=>draw(m.month)
+}
+function draw(which){
+ const m=book.months.find(x=>x.month===which);if(!m){get('count').textContent='暂无支出和往来';return}
+ period.value=m.month;for(const row of get('months').children)row.classList.toggle('active',row.dataset.m===which);
+ get('cost').textContent='¥'+fmt(m.cost);get('net').textContent='¥'+fmt(m.net);
+ get('deduct').textContent='原单 '+fmt(m.gross)+' − 已关联回款 '+fmt(m.discount);
+ get('cash').textContent='付出 '+fmt(m.paid)+' − 收回 '+fmt(m.received);
+ const cats=get('categories');cats.textContent='';
+ for(const [k,v] of m.groups){
+  let line=el(cats,'div','','line');el(line,'span',k);el(line,'b',fmt(v));
+  el(el(cats,'div','','bar'),'div').style.width=(v/Math.max(1,m.cost)*100)+'%'
+ }
+ if(!m.groups.length)el(cats,'p','这个月没有已识别的消费订单。');
+ const q=get('pending');q.textContent='';get('count').textContent='本月待核 · '+m.pending+' 笔';
+ for(const r of book.pending.filter(x=>x.date.startsWith(which))){
+  let line=el(q,'div','','line'),a=el(line,'span',r.date+' · '+names[r.kind]);el(a,'small',r.id);el(line,'b',fmt(r.cents))
+ }
+}
+period.onchange=()=>draw(period.value);draw(book.months.length?book.months[book.months.length-1].month:'')
+</script></body></html>

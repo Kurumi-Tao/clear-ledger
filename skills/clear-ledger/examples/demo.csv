@@ -1,0 +1,14 @@
+id,date,kind,amount,category,original
+demo01,2025-02-12,expense,360.00,朋友聚餐,
+demo02,2025-02-13,expense,128.00,日用,
+demo03,2025-02-19,expense,42.80,出行,
+demo04,2025-03-01,refund,128.00,退款,demo02
+demo05,2025-03-02,aa,120.00,分摊,demo01
+demo06,2025-03-02,aa,120.00,分摊,demo01
+demo07,2025-03-06,expense,460.00,学习,
+demo08,2025-03-08,expense,230.00,交通,
+demo09,2025-03-09,reimburse,100.00,报销,demo08
+demo10,2025-03-10,in,36.00,待核收款,
+demo11,2025-03-10,out,50.00,待核转出,
+demo12,2025-03-10,ignore,360.00,银行镜像,
+demo13,2025-03-12,income,1500.00,收入,

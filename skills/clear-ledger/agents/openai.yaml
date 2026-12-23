@@ -1,0 +1,4 @@
+interface:
+  display_name: "明白账"
+  short_description: "本地对账并生成可交互月报，区分现金净流出与扣除退款分摊后的个人成本"
+  default_prompt: "请用 $clear-ledger 整理我的账单，按自然月展示净支出和已识别自付，列出待核项。"
